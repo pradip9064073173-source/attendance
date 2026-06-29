@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Management System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: skyblue;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --present: #4CAF50;
+            --absent: #F44336;
+            --weekly: #FF9800;
+            --halfday: #2196F3;
+            --duty: #8e44ad; /* Color for Total Duty */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: var(--text-color);
+        }
+
+        .signature {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3rem;
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .signature-small {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2rem;
+            color: #2c3e50;
+        }
+
+        /* Login Screen */
+        #login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .login-box {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            width: 350px;
+        }
+
+        .login-box input {
+            width: 90%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        .btn {
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 15px;
+            transition: 0.3s;
+        }
+
+        .btn:hover { background-color: #1a252f; }
+
+        /* Main App Screen */
+        #app-screen {
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 15px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .controls-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .input-group input, .input-group select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .table-container {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1300px;
+        }
+
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 8px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        th {
+            background-color: #f5f7fa;
+            font-weight: bold;
+        }
+
+        .day-cell {
+            cursor: pointer;
+            font-weight: bold;
+            width: 25px;
+            height: 25px;
+            transition: 0.2s;
+        }
+
+        .day-cell:hover {
+            background-color: #e8f4f8;
+        }
+
+        .status-P { background-color: var(--present); color: white; }
+        .status-A { background-color: var(--absent); color: white; }
+        .status-W { background-color: var(--weekly); color: white; }
+        .status-H { background-color: var(--halfday); color: white; }
+
+        .btn-delete {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .staff-info-cell {
+            text-align: left;
+            line-height: 1.4;
+            min-width: 160px;
+        }
+
+        .staff-name-text {
+            font-weight: bold;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+
+        .staff-id-text {
+            font-size: 12px;
+            color: #7f8c8d;
+            border-top: 1px dashed #ccc;
+            margin-top: 4px;
+            padding-top: 2px;
+        }
+
+        /* Modal Styles */
+        #attendance-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            width: 350px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .att-btn {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+        }
+
+        .btn-p { background-color: var(--present); }
+        .btn-a { background-color: var(--absent); }
+        .btn-w { background-color: var(--weekly); }
+        .btn-h { background-color: var(--halfday); }
+        .btn-cancel { background-color: #95a5a6; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <div class="signature">Pradip patra</div>
+            <h3>System Login</h3>
+            <input type="text" id="login-id" placeholder="Login ID" autocomplete="off">
+            <input type="password" id="login-pass" placeholder="Password">
+            <button class="btn" onclick="checkLogin()">Secure Login</button>
+        </div>
+    </div>
+
+    <div id="app-screen" class="hidden">
+        
+        <div id="pdf-content">
+            <div class="header">
+                <div class="signature-small">Pradip patra</div>
+                <h2 style="margin:0;">Staff Attendance Directory</h2>
+                <button class="btn no-print" style="margin-top:0;" onclick="downloadPDF()">Download PDF</button>
+            </div>
+
+            <div class="controls-card no-print">
+                <div class="input-group">
+                    <label>Staff Name</label>
+                    <input type="text" id="staff-name" placeholder="Enter full name">
+                </div>
+                <div class="input-group">
+                    <label>Employee ID</label>
+                    <input type="text" id="staff-id-input" placeholder="e.g. EMP-01">
+                </div>
+                <div class="input-group">
+                    <label>Joining Date</label>
+                    <input type="date" id="staff-join">
+                </div>
+                <div class="input-group">
+                    <label>Date of Birth</label>
+                    <input type="date" id="staff-dob">
+                </div>
+                <button class="btn" style="margin-bottom: 2px;" onclick="addStaff()">+ Add Staff</button>
+
+                <div style="width: 1px; height: 50px; background: #ccc; margin: 0 15px;"></div>
+
+                <div class="input-group">
+                    <label>Select Month</label>
+                    <select id="view-month" onchange="renderTable()"></select>
+                </div>
+                <div class="input-group">
+                    <label>Select Year</label>
+                    <select id="view-year" onchange="renderTable()"></select>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="attendance-table">
+                    <thead>
+                        <tr id="table-header">
+                            </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="attendance-modal" class="hidden no-print">
+        <div class="modal-content">
+            <h3 id="modal-title">Mark Attendance</h3>
+            <p id="modal-subtitle"></p>
+            <button class="att-btn btn-p" onclick="markAttendance('P')">Present</button>
+            <button class="att-btn btn-a" onclick="markAttendance('A')">Absent</button>
+            <button class="att-btn btn-w" onclick="markAttendance('W')">Weekly Off</button>
+            <button class="att-btn btn-h" onclick="markAttendance('H')">Half Day</button>
+            <button class="att-btn btn-cancel" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // Data Structure
+        let staffData = JSON.parse(localStorage.getItem('pradip_attendance_data')) || [];
+        
+        let currentEditingStaffId = null;
+        let currentEditingDay = null;
+
+        // Initialize Select Dropdowns
+        window.onload = () => {
+            const monthSelect = document.getElementById('view-month');
+            const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            months.forEach((m, index) => {
+                let opt = document.createElement('option');
+                opt.value = index; opt.textContent = m;
+                monthSelect.appendChild(opt);
+            });
+            monthSelect.value = new Date().getMonth();
+
+            const yearSelect = document.getElementById('view-year');
+            for (let y = 2026; y <= 2050; y++) {
+                let opt = document.createElement('option');
+                opt.value = y; opt.textContent = y;
+                yearSelect.appendChild(opt);
+            }
+            
+            let currentYr = new Date().getFullYear();
+            yearSelect.value = (currentYr >= 2026 && currentYr <= 2050) ? currentYr : 2026;
+        };
+
+        // Login Logic
+        function checkLogin() {
+            const id = document.getElementById('login-id').value;
+            const pass = document.getElementById('login-pass').value;
+
+            if (id === 'pradip' && pass === 'pradip123') {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-screen').classList.remove('hidden');
+                renderTable();
+            } else {
+                alert("Incorrect Login ID or Password.");
+            }
+        }
+
+        // Add Staff
+        function addStaff() {
+            const name = document.getElementById('staff-name').value.trim();
+            const empId = document.getElementById('staff-id-input').value.trim();
+            const join = document.getElementById('staff-join').value;
+            const dob = document.getElementById('staff-dob').value;
+
+            if (!name) {
+                alert("Please enter a staff name.");
+                return;
+            }
+
+            const newStaff = {
+                id: Date.now().toString(),
+                empId: empId,
+                name: name,
+                joinDate: join,
+                dob: dob,
+                attendance: {} 
+            };
+
+            staffData.push(newStaff);
+            saveData();
+            
+            // Clear inputs after saving
+            document.getElementById('staff-name').value = '';
+            document.getElementById('staff-id-input').value = '';
+            document.getElementById('staff-join').value = '';
+            document.getElementById('staff-dob').value = '';
+            
+            renderTable();
+        }
+
+        // Delete Staff
+        function deleteStaff(id) {
+            if (confirm("Are you sure you want to permanently delete this employee?")) {
+                staffData = staffData.filter(s => s.id !== id);
+                saveData();
+                renderTable();
+            }
+        }
+
+        // Save to LocalStorage
+        function saveData() {
+            localStorage.setItem('pradip_attendance_data', JSON.stringify(staffData));
+        }
+
+        // Render Table
+        function renderTable() {
+            const month = parseInt(document.getElementById('view-month').value);
+            const year = parseInt(document.getElementById('view-year').value);
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const monthKey = `${year}-${month}`;
+
+            // Build Headers - Added Total Duty
+            const headerRow = document.getElementById('table-header');
+            headerRow.innerHTML = `
+                <th>Staff Info</th>
+                <th>Joining Date</th>
+                <th class="no-print">DOB</th>
+                <th>Total Present</th>
+                <th>Total Absent</th>
+                <th>Total Weekly</th>
+                <th>Total Duty</th>
+                <th>Total Updated</th>
+            `;
+            for (let d = 1; d <= daysInMonth; d++) {
+                headerRow.innerHTML += `<th>${d}</th>`;
+            }
+            headerRow.innerHTML += `<th class="no-print">Action</th>`;
+
+            // Build Body
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+
+            staffData.forEach(staff => {
+                if (!staff.attendance) staff.attendance = {};
+                const monthData = staff.attendance[monthKey] || {};
+
+                // Calculate Stats for the currently selected month
+                let presentCount = 0;
+                let absentCount = 0;
+                let weeklyCount = 0;
+                let totalUpdatedCount = 0;
+
+                for (let d = 1; d <= daysInMonth; d++) {
+                    let status = monthData[d];
+                    if (status) {
+                        totalUpdatedCount++;
+                        if (status === 'P') presentCount++;
+                        if (status === 'A') absentCount++;
+                        if (status === 'W') weeklyCount++;
+                    }
+                }
+
+                // Calculate Total Duty (Present + Weekly Off)
+                let totalDuty = presentCount + weeklyCount;
+
+                let tr = document.createElement('tr');
+                
+                let html = `
+                    <td class="staff-info-cell">
+                        <div class="staff-name-text">${staff.name}</div>
+                        <div class="staff-id-text">ID: ${staff.empId || '-'}</div>
+                    </td>
+                    <td>${staff.joinDate || '-'}</td>
+                    <td class="no-print">${staff.dob || '-'}</td>
+                    <td style="color:var(--present); font-weight:bold;">${presentCount}</td>
+                    <td style="color:var(--absent); font-weight:bold;">${absentCount}</td>
+                    <td style="color:var(--weekly); font-weight:bold;">${weeklyCount}</td>
+                    <td style="color:var(--duty); font-weight:bold;">${totalDuty}</td>
+                    <td style="color:#2c3e50; font-weight:bold;">${totalUpdatedCount}</td>
+                `;
+
+                // Days
+                for (let d = 1; d <= daysInMonth; d++) {
+                    let status = monthData[d] || '';
+                    let colorClass = status ? `status-${status}` : '';
+                    html += `<td class="day-cell ${colorClass}" onclick="openModal('${staff.id}', ${d}, '${staff.name}')">${status}</td>`;
+                }
+
+                // Delete Button
+                html += `<td class="no-print"><button class="btn-delete" onclick="deleteStaff('${staff.id}')">Delete</button></td>`;
+                
+                tr.innerHTML = html;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Modal Logic
+        function openModal(staffId, day, staffName) {
+            currentEditingStaffId = staffId;
+            currentEditingDay = day;
+            const monthText = document.getElementById('view-month').options[document.getElementById('view-month').selectedIndex].text;
+            const yearText = document.getElementById('view-year').value;
+            
+            document.getElementById('modal-subtitle').innerText = `${staffName} | ${day} ${monthText} ${yearText}`;
+            document.getElementById('attendance-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('attendance-modal').classList.add('hidden');
+            currentEditingStaffId = null;
+            currentEditingDay = null;
+        }
+
+        function markAttendance(status) {
+            const month = parseInt(document.getElementById('view-month').value);
+            const year = parseInt(document.getElementById('view-year').value);
+            const monthKey = `${year}-${month}`;
+
+            const staffIndex = staffData.findIndex(s => s.id === currentEditingStaffId);
+            if (staffIndex > -1) {
+                if (!staffData[staffIndex].attendance[monthKey]) {
+                    staffData[staffIndex].attendance[monthKey] = {};
+                }
+                staffData[staffIndex].attendance[monthKey][currentEditingDay] = status;
+                saveData();
+                renderTable();
+            }
+            closeModal();
+        }
+
+        // PDF Generation
+        function downloadPDF() {
+            const noPrintElements = document.querySelectorAll('.no-print');
+            noPrintElements.forEach(el => el.style.display = 'none');
+
+            const element = document.getElementById('pdf-content');
+            const monthText = document.getElementById('view-month').options[document.getElementById('view-month').selectedIndex].text;
+            const yearText = document.getElementById('view-year').value;
+
+            const opt = {
+                margin:       0.3,
+                filename:     `Attendance_${monthText}_${yearText}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'in', format: 'a3', orientation: 'landscape' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                noPrintElements.forEach(el => el.style.display = '');
+            });
+        }
+    </script>
+</body>
+</html>
+AAtd.html
+Displaying WB PCC.html.
